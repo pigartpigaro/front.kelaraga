@@ -1,0 +1,40 @@
+name: Deploy Frontend PWA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Write .env.production
+        run: echo "QCLI_API_URL=${{ secrets.QCLI_API_URL || 'https://apikelaraga.udumbara.my.id/api' }}" > .env.production
+
+      - name: Install dependencies & build PWA
+        run: |
+          npm ci
+          npm run build
+
+      - name: Upload dist/pwa to server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT || '22' }}
+          username: ${{ secrets.SSH_USERNAME }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          source: 'dist/pwa/*'
+          target: '/www/wwwroot/kelaraga.udumbara.my.id'
+          strip_components: 2
+          overwrite: true

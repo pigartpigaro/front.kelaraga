@@ -2,9 +2,27 @@
 // https://v2.quasar.dev/quasar-cli-vite/quasar-config-file
 
 import { defineConfig } from '#q-app'
+import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
-export default defineConfig((/* ctx */) => {
+function loadEnvFile (filename) {
+  const fileUrl = new URL(`./${filename}`, import.meta.url)
+  if (!existsSync(fileUrl)) return {}
+  const env = {}
+  for (const rawLine of readFileSync(fileUrl, 'utf8').split(/\r?\n/)) {
+    const line = rawLine.trim()
+    if (!line || line.startsWith('#')) continue
+    const eqIdx = line.indexOf('=')
+    if (eqIdx <= 0) continue
+    const key = line.slice(0, eqIdx).trim()
+    const val = line.slice(eqIdx + 1).trim().replace(/^(['"])(.*)\1$/, '$2')
+    env[key] = val
+  }
+  return env
+}
+
+export default defineConfig((ctx) => {
+  const prodEnv = ctx.prod ? loadEnvFile('.env.production') : {}
   return {
     // https://v2.quasar.dev/quasar-cli-vite/prefetch-feature
     // preFetch: true,
@@ -41,6 +59,9 @@ export default defineConfig((/* ctx */) => {
 
       vueRouterMode: 'hash', // available values: 'hash', 'history'
       // vueRouterBase,
+      define: prodEnv.QCLI_API_URL
+        ? { 'import.meta.env.QCLI_API_URL': JSON.stringify(prodEnv.QCLI_API_URL) }
+        : {},
 
       // publicPath: '/',
       // define: {},
