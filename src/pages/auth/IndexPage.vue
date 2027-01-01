@@ -46,6 +46,12 @@
                   />
                 </div>
 
+                <CaptchaField
+                  ref="loginCaptchaRef"
+                  v-model="loginForm.captcha_answer"
+                  @update:captcha-key="(k) => (loginForm.captcha_key = k)"
+                />
+
                 <button type="submit" class="submit-btn full-width" :disabled="authStore.loading">
                   {{ authStore.loading ? 'Memproses...' : 'Login' }}
                 </button>
@@ -160,6 +166,13 @@
                   </div>
                 </div>
 
+                <CaptchaField
+                  ref="regCaptchaRef"
+                  v-model="regForm.captcha_answer"
+                  compact
+                  @update:captcha-key="(k) => (regForm.captcha_key = k)"
+                />
+
                 <button
                   type="submit"
                   class="submit-btn full-width q-mt-sm"
@@ -189,13 +202,16 @@ import { useAuthStore } from 'src/stores/auth'
 import { useBusinessStore } from 'src/stores/business'
 import LiquidWavePanel from './comp/LiquidWavePanel.vue'
 import LiquidWaveMobile from './comp/LiquidWaveMobile.vue'
+import CaptchaField from 'src/components/shared/CaptchaField.vue'
 
 const router = useRouter()
 const authStore = useAuthStore()
 const businessStore = useBusinessStore()
 
 const mode = ref('login')
-const loginForm = reactive({ username: '', password: '' })
+const loginCaptchaRef = ref(null)
+const regCaptchaRef = ref(null)
+const loginForm = reactive({ username: '', password: '', captcha_key: '', captcha_answer: '' })
 const regForm = reactive({
   business_name: '',
   business_address: '',
@@ -205,6 +221,8 @@ const regForm = reactive({
   email: '',
   password: '',
   password_confirmation: '',
+  captcha_key: '',
+  captcha_answer: '',
 })
 
 async function handleLogin() {
@@ -218,7 +236,8 @@ async function handleLogin() {
       router.push('/app')
     }
   } catch (err) {
-    notify.error(err, 'Login gagal. Periksa username dan password.')
+    loginCaptchaRef.value?.refresh()
+    notify.error(err, 'Login gagal. Periksa username, password, dan kode CAPTCHA.')
   }
 }
 
@@ -229,6 +248,7 @@ async function handleRegister() {
     businessStore.initFromAuth()
     router.push('/admin/dashboard')
   } catch (err) {
+    regCaptchaRef.value?.refresh()
     notify.error(err, 'Registrasi usaha gagal.')
   }
 }

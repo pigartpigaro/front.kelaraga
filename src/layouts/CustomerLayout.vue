@@ -23,7 +23,16 @@
         >
           <q-tooltip v-if="$q.screen.xs">Panel Admin</q-tooltip>
         </q-btn>
-        <q-btn flat round dense icon="logout" title="Logout" @click="handleLogout">
+        <q-btn
+          flat
+          round
+          dense
+          icon="logout"
+          title="Logout"
+          :loading="loggingOut"
+          :disable="loggingOut"
+          @click="handleLogout"
+        >
           <q-tooltip>Logout</q-tooltip>
         </q-btn>
       </q-toolbar>
@@ -55,6 +64,7 @@
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import { notify } from 'src/utils/notify'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from 'src/stores/auth'
@@ -62,11 +72,18 @@ import logoMain from 'src/assets/logo/logoblack_512px.png'
 
 const router = useRouter()
 const authStore = useAuthStore()
+const loggingOut = ref(false)
 
 async function handleLogout() {
-  await authStore.logout()
-  notify.info('Anda telah logout.')
-  router.push('/login')
+  if (loggingOut.value) return
+  loggingOut.value = true
+  try {
+    await authStore.logout()
+    notify.info('Anda telah logout.')
+    await router.push('/login')
+  } finally {
+    loggingOut.value = false
+  }
 }
 </script>
 

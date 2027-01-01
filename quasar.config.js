@@ -5,7 +5,7 @@ import { defineConfig } from '#q-app'
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
-function loadEnvFile (filename) {
+function loadEnvFile(filename) {
   const fileUrl = new URL(`./${filename}`, import.meta.url)
   if (!existsSync(fileUrl)) return {}
   const env = {}
@@ -70,7 +70,7 @@ export default defineConfig((ctx) => {
       // minify: false,
       // distDir
 
-      extendViteConf (viteConf) {
+      extendViteConf(viteConf) {
         viteConf.resolve = viteConf.resolve || {}
         viteConf.resolve.alias = {
           ...(viteConf.resolve.alias || {}),
@@ -120,7 +120,7 @@ export default defineConfig((ctx) => {
           target: 'http://127.0.0.1',
           changeOrigin: true,
           headers: {
-            Host: 'api.kelaraga.test'
+            Host: 'kaliraga.flyenv-test-fzdpet7v.test'
           }
         }
       }
@@ -226,7 +226,7 @@ export default defineConfig((ctx) => {
     // https://v2.quasar.dev/quasar-cli-vite/developing-pwa/configuring-pwa
     pwa: {
       workboxMode: 'GenerateSW',
-      extendPWAManifestJson (json) {
+      extendPWAManifestJson(json) {
         json.id = '/front-kelaraga'
         json.name = 'Kelaraga - Kelola Arena Olahraga'
         json.short_name = 'Kelaraga'

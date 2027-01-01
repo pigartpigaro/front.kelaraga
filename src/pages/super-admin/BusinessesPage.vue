@@ -138,6 +138,43 @@
           </q-td>
         </template>
 
+        <template #body-cell-udev_sync="props">
+          <q-td :props="props">
+            <div class="row items-center no-wrap q-gutter-xs">
+              <q-badge
+                :color="props.row.udev_sync?.synced ? 'positive' : 'grey-7'"
+                class="q-px-sm q-py-xs"
+              >
+                <q-icon
+                  :name="props.row.udev_sync?.synced ? 'cloud_done' : 'cloud_off'"
+                  size="13px"
+                  class="q-mr-xs"
+                />
+                {{ props.row.udev_sync?.synced ? 'Tersinkron' : 'Belum Sync' }}
+                <q-tooltip v-if="props.row.udev_sync?.synced">
+                  ID UDEV: {{ props.row.udev_sync.external_customer_id }}
+                  ({{ formatDate(props.row.udev_sync.synced_at) }})
+                </q-tooltip>
+                <q-tooltip v-else-if="props.row.udev_sync?.last_error">
+                  {{ props.row.udev_sync.last_error }}
+                </q-tooltip>
+              </q-badge>
+              <q-btn
+                v-if="!props.row.udev_sync?.synced"
+                outline
+                dense
+                no-caps
+                size="sm"
+                color="dark"
+                icon="cloud_sync"
+                label="Sync UDEV"
+                :loading="syncingId === props.row.id"
+                @click="handleSyncUdev(props.row)"
+              />
+            </div>
+          </q-td>
+        </template>
+
         <template #body-cell-is_active="props">
           <q-td :props="props">
             <q-toggle
@@ -183,6 +220,39 @@
           </q-badge>
           <span v-if="biz.subscription_status === 'trial'" class="text-caption kr-text-secondary">
             Sisa {{ biz.trial_days_remaining }} hari ({{ formatDate(biz.trial_ends_at) }})
+          </span>
+        </div>
+
+        <q-separator class="q-my-sm" />
+
+        <div class="row items-center justify-between q-gutter-xs">
+          <q-badge
+            :color="biz.udev_sync?.synced ? 'positive' : 'grey-7'"
+            class="q-px-sm q-py-xs"
+          >
+            <q-icon
+              :name="biz.udev_sync?.synced ? 'cloud_done' : 'cloud_off'"
+              size="13px"
+              class="q-mr-xs"
+            />
+            {{ biz.udev_sync?.synced ? 'Tersinkron UDEV' : 'Belum Sync UDEV' }}
+          </q-badge>
+
+          <q-btn
+            v-if="!biz.udev_sync?.synced"
+            unelevated
+            dense
+            no-caps
+            size="sm"
+            color="dark"
+            icon="cloud_sync"
+            label="Sync ke UDEV"
+            class="q-px-sm"
+            :loading="syncingId === biz.id"
+            @click="handleSyncUdev(biz)"
+          />
+          <span v-else class="text-caption kr-text-secondary">
+            {{ biz.udev_sync?.external_customer_id }}
           </span>
         </div>
       </q-card>
@@ -343,6 +413,43 @@
             <div class="text-caption kr-text-secondary q-mt-xs">
               {{ detailDialog.data.business.address || 'Alamat belum diisi' }}
             </div>
+            <div class="row items-center justify-between q-gutter-xs q-mt-sm">
+              <div class="row items-center q-gutter-xs">
+                <q-badge
+                  :color="detailDialog.data.business.udev_sync?.synced ? 'positive' : 'grey-7'"
+                  class="q-px-sm q-py-xs"
+                >
+                  <q-icon
+                    :name="detailDialog.data.business.udev_sync?.synced ? 'cloud_done' : 'cloud_off'"
+                    size="13px"
+                    class="q-mr-xs"
+                  />
+                  {{ detailDialog.data.business.udev_sync?.synced ? 'Tersinkron ke UDEV' : 'Belum Sync ke UDEV' }}
+                </q-badge>
+                <span class="text-caption kr-text-secondary">
+                  {{ detailDialog.data.business.udev_sync?.external_customer_id }}
+                </span>
+              </div>
+              <q-btn
+                v-if="!detailDialog.data.business.udev_sync?.synced"
+                unelevated
+                dense
+                no-caps
+                size="sm"
+                color="dark"
+                icon="cloud_sync"
+                label="Sync ke UDEV"
+                class="q-px-sm"
+                :loading="syncingId === detailDialog.data.business.id"
+                @click="handleSyncUdev(detailDialog.data.business)"
+              />
+            </div>
+            <div
+              v-if="!detailDialog.data.business.udev_sync?.synced && detailDialog.data.business.udev_sync?.last_error"
+              class="text-caption text-negative q-mt-xs"
+            >
+              Catatan sync terakhir: {{ detailDialog.data.business.udev_sync.last_error }}
+            </div>
           </div>
 
           <div>
@@ -425,14 +532,24 @@ import ActionMenu from 'src/components/shared/ActionMenu.vue'
 const authStore = useAuthStore()
 
 function businessActions(biz) {
-  return [
+  const items = [
     { label: 'Atur Langganan', icon: 'tune', color: 'dark', action: () => openSubscriptionDialog(biz) },
     { label: 'Perpanjang Trial', icon: 'more_time', color: 'positive', action: () => openExtendDialog(biz) },
     { label: 'Lihat Detail', icon: 'visibility', color: 'grey-8', action: () => openDetailDialog(biz) }
   ]
+  if (!biz.udev_sync?.synced) {
+    items.splice(2, 0, {
+      label: 'Sync ke UDEV',
+      icon: 'cloud_sync',
+      color: 'primary',
+      action: () => handleSyncUdev(biz)
+    })
+  }
+  return items
 }
 const loading = ref(false)
 const togglingId = ref(null)
+const syncingId = ref(null)
 const businesses = ref([])
 const stats = ref({})
 
@@ -464,6 +581,7 @@ const columns = [
   { name: 'branches_count', label: 'Cabang', field: 'branches_count', align: 'center' },
   { name: 'subscription_status', label: 'Status', field: 'subscription_status', align: 'left' },
   { name: 'trial_ends_at', label: 'Batas Trial', field: 'trial_ends_at', align: 'left' },
+  { name: 'udev_sync', label: 'UDEV', field: 'udev_sync', align: 'left' },
   { name: 'is_active', label: 'Aktif', field: 'is_active', align: 'center' },
   { name: 'actions', label: 'Aksi', field: 'actions', align: 'right' }
 ]
@@ -553,6 +671,28 @@ async function handleToggleActive(biz, nextVal) {
     authStore.fetchMe().catch(() => {})
   } finally {
     togglingId.value = null
+  }
+}
+
+async function handleSyncUdev(biz) {
+  syncingId.value = biz.id
+  try {
+    const { data } = await api.post(`/super-admin/businesses/${biz.id}/sync-udev`)
+    notify.success(data.message || `Usaha ${biz.name} berhasil disinkronkan ke UDEV.`)
+    await loadBusinesses(pagination.page)
+    if (detailDialog.open && detailDialog.data?.business?.id === biz.id) {
+      const detailRes = await api.get(`/super-admin/businesses/${biz.id}`)
+      detailDialog.data = detailRes.data.data
+    }
+  } catch (err) {
+    await loadBusinesses(pagination.page)
+    if (detailDialog.open && detailDialog.data?.business?.id === biz.id) {
+      const detailRes = await api.get(`/super-admin/businesses/${biz.id}`)
+      detailDialog.data = detailRes.data.data
+    }
+    notify.error(err, `Gagal sinkronisasi usaha ${biz.name} ke UDEV.`)
+  } finally {
+    syncingId.value = null
   }
 }
 

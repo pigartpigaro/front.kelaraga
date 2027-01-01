@@ -9,7 +9,7 @@ if (QSelect?.props?.behavior) {
 }
 
 const api = axios.create({
-  baseURL: import.meta.env.QCLI_API_URL || (import.meta.env.DEV ? '/api' : 'http://api.kelaraga.test/api'),
+  baseURL: import.meta.env.QCLI_API_URL || (import.meta.env.DEV ? '/api' : 'https://kaliraga.flyenv-test-fzdpet7v.test/api'),
   timeout: 15000,
   headers: {
     Accept: 'application/json',
@@ -46,7 +46,7 @@ api.interceptors.response.use(
 
     if (status === 401 && !isLoginCall) {
       const hadSession = Boolean(localStorage.getItem('kr_token'))
-      ;['kr_token', 'kr_user', 'kr_business_id', 'kr_branch_id'].forEach((k) => localStorage.removeItem(k))
+        ;['kr_token', 'kr_user', 'kr_business_id', 'kr_branch_id'].forEach((k) => localStorage.removeItem(k))
       if (hadSession) {
         notify.warning('Sesi Anda telah berakhir. Silakan login kembali.')
         window.location.hash = '#/login'

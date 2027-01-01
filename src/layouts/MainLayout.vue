@@ -174,6 +174,8 @@
               color="negative"
               icon="logout"
               label="Logout"
+              :loading="loggingOut"
+              :disable="loggingOut"
               @click="handleLogout"
             />
           </div>
@@ -199,6 +201,7 @@ const router = useRouter()
 const authStore = useAuthStore()
 const businessStore = useBusinessStore()
 const leftDrawerOpen = ref(false)
+const loggingOut = ref(false)
 
 const businessOptions = computed(() =>
   authStore.staffBusinesses.map((b) => ({
@@ -317,9 +320,15 @@ function onBranchChange(id) {
 }
 
 async function handleLogout() {
-  await authStore.logout()
-  notify.info('Anda telah logout.')
-  router.push('/login')
+  if (loggingOut.value) return
+  loggingOut.value = true
+  try {
+    await authStore.logout()
+    notify.info('Anda telah logout.')
+    await router.push('/login')
+  } finally {
+    loggingOut.value = false
+  }
 }
 </script>
 

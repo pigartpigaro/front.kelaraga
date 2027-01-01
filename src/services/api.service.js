@@ -130,3 +130,11 @@ export const customerPortalService = {
   transactions: (params) => api.get('/customer/transactions', { params }),
   notifications: () => api.get('/customer/notifications')
 }
+
+export const subscriptionBillingService = {
+  getPlans: () => api.get('/subscription/plans'),
+  preview: (data) => api.post('/subscription/preview', data),
+  checkout: (data) => api.post('/subscription/checkout', data),
+  getInvoice: (invoiceNumber) => api.get(`/subscription/invoices/${invoiceNumber}`),
+  getTransactions: () => api.get('/subscription/transactions')
+}
