@@ -30,7 +30,10 @@
       </template>
       <template #body-cell-status="props">
         <q-td :props="props">
-          <q-badge :color="statusColor(props.value)">{{ $label(props.value) }}</q-badge>
+          <div class="row items-center q-gutter-xs no-wrap">
+            <q-badge :color="statusColor(props.value)">{{ $label(props.value) }}</q-badge>
+            <q-badge v-if="props.row.is_paid" color="positive" outline>Lunas</q-badge>
+          </div>
         </q-td>
       </template>
       <template #body-cell-actions="props">
@@ -126,7 +129,7 @@ function bookingActions(row) {
     { separator: true, show: row.status === 'pending' },
     { label: 'Konfirmasi', icon: 'check_circle', color: 'positive', action: () => changeStatus(row.id, 'confirmed') },
     { label: 'Selesai', icon: 'task_alt', color: 'primary', action: () => changeStatus(row.id, 'completed') },
-    { label: 'Batalkan', icon: 'cancel', color: 'negative', action: () => changeStatus(row.id, 'cancelled') },
+    { label: 'Batalkan', icon: 'cancel', color: 'negative', show: !row.is_paid, action: () => changeStatus(row.id, 'cancelled') },
     { label: 'Tidak Hadir', icon: 'person_off', color: 'warning', action: () => changeStatus(row.id, 'no_show') }
   ]
 }
