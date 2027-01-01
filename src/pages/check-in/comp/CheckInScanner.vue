@@ -111,6 +111,33 @@
               </span>
             </div>
           </div>
+
+          <div v-if="bookingDialog.memberships.length > 0" class="q-gutter-y-xs">
+            <q-separator class="q-my-xs" />
+            <div class="text-caption text-weight-bold kr-text-secondary">
+              Atau Potong dari Paket Membership Aktif:
+            </div>
+            <q-list bordered separator class="rounded-borders">
+              <q-item
+                v-for="m in bookingDialog.memberships"
+                :key="m.id"
+                clickable
+                v-ripple
+                :disable="bookingDialog.paying"
+                @click="usePackageForBooking(m.id)"
+              >
+                <q-item-section>
+                  <q-item-label class="text-weight-medium">{{ m.package_name }}</q-item-label>
+                  <q-item-label caption class="kr-text-secondary">
+                    {{ m.remaining_sessions !== null ? `Sisa ${m.remaining_sessions} sesi` : 'Sesi Unlimited' }}
+                  </q-item-label>
+                </q-item-section>
+                <q-item-section side>
+                  <q-badge color="primary" text-color="white">Pakai Paket</q-badge>
+                </q-item-section>
+              </q-item>
+            </q-list>
+          </div>
         </div>
 
         <div class="kr-dialog-actions">
@@ -217,6 +244,7 @@ const bookingDialog = reactive({
   branchId: null,
   customer: null,
   booking: null,
+  memberships: [],
   payment_method: 'cash',
   cash_received: 0,
   paying: false
@@ -233,6 +261,7 @@ function closeBookingDialog() {
   bookingDialog.branchId = null
   bookingDialog.customer = null
   bookingDialog.booking = null
+  bookingDialog.memberships = []
   bookingDialog.payment_method = 'cash'
   bookingDialog.cash_received = 0
 }
@@ -254,6 +283,7 @@ async function submitScan(payload) {
       bookingDialog.branchId = payload.branch_id || res.branch?.id || null
       bookingDialog.customer = res.customer
       bookingDialog.booking = res.booking
+      bookingDialog.memberships = res.memberships || []
       bookingDialog.payment_method = 'cash'
       bookingDialog.cash_received = 0
       bookingDialog.open = true
@@ -334,5 +364,15 @@ async function payAndCheckIn() {
   } finally {
     bookingDialog.paying = false
   }
+}
+async function usePackageForBooking(membershipId) {
+  const payload = {
+    qr_token: bookingDialog.token,
+    branch_id: bookingDialog.branchId,
+    membership_id: membershipId,
+    notes: `Reservasi ${bookingDialog.booking?.booking_code || ''}`.trim()
+  }
+  closeBookingDialog()
+  await submitScan(payload)
 }
 </script>
