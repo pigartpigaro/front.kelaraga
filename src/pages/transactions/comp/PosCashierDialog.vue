@@ -378,7 +378,11 @@ import { useBusinessStore } from 'src/stores/business'
 import { label } from 'src/utils/labels'
 import CurrencyInput from 'src/components/shared/CurrencyInput.vue'
 
-const props = defineProps({ modelValue: Boolean })
+const props = defineProps({
+  modelValue: Boolean,
+  initialCustomerId: { type: Number, default: null },
+  initialBranchId: { type: Number, default: null }
+})
 const emit = defineEmits(['update:modelValue', 'saved'])
 const $q = useQuasar()
 const businessStore = useBusinessStore()
@@ -554,8 +558,8 @@ watch(
     cart.value = []
     searchQuery.value = ''
     activeType.value = 'service'
-    form.branch_id = null
-    form.customer_id = null
+    form.branch_id = props.initialBranchId || null
+    form.customer_id = props.initialCustomerId || null
     form.discount_amount = 0
     form.payment_method = 'cash'
     form.cash_received = 0

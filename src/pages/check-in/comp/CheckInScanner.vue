@@ -211,6 +211,7 @@
 <script setup>
 import { notify } from 'src/utils/notify'
 import { ref, reactive, computed } from 'vue'
+import { useRouter } from 'vue-router'
 import { checkInService, transactionService } from 'src/services/api.service'
 import { useBusinessStore } from 'src/stores/business'
 import { label } from 'src/utils/labels'
@@ -218,6 +219,7 @@ import QrScannerBox from 'src/components/shared/QrScannerBox.vue'
 import CurrencyInput from 'src/components/shared/CurrencyInput.vue'
 
 const emit = defineEmits(['checked-in'])
+const router = useRouter()
 const businessStore = useBusinessStore()
 
 const branchId = ref(null)
@@ -299,8 +301,22 @@ async function submitScan(payload) {
 
     closeMembershipDialog()
     const pkgName = res?.membership?.package?.name
-    notify.success(pkgName ? `Check-in dicatat (Paket: ${pkgName}).` : 'Kedatangan pelanggan berhasil dicatat!')
     emit('checked-in')
+
+    if (!res?.membership_id && businessStore.hasPermission('transactions.create')) {
+      notify.success('Kedatangan dicatat! Mengarahkan ke menu kasir...')
+      router.push({
+        path: '/admin/transactions',
+        query: {
+          open_pos: '1',
+          customer_id: res?.customer_id ? String(res.customer_id) : undefined,
+          branch_id: res?.branch_id ? String(res.branch_id) : undefined
+        }
+      })
+      return
+    }
+
+    notify.success(pkgName ? `Check-in dicatat (Paket: ${pkgName}).` : 'Kedatangan pelanggan berhasil dicatat!')
   } catch (err) {
     notify.error(err, 'Gagal mencatat kedatangan.')
   } finally {

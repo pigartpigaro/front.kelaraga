@@ -12,7 +12,7 @@ Dokumen ini adalah pedoman **khusus frontend** untuk **Kelaraga** (*Kelola Arena
 - Pinia (state), Vue Router (`history` mode tanpa `#`), Axios (HTTP), Quasar PWA Mode (`quasar dev -m pwa` / `quasar build -m pwa`, `skipWaiting` & `clientsClaim` aktif).
 - Environment: `.env.local` (`VITE_API_URL=/api` untuk dev proxy) dan `.env.production` (`QCLI_API_URL=...` dibaca otomatis saat `ctx.prod` di `quasar.config.js`).
 - Thermal Printer: ESC/POS 58mm & 80mm via Web Bluetooth API + fallback (Print Preview / Browser Print), mendukung logo profil usaha & footer multi-baris.
-- Konsistensi UI: gunakan `src/components/shared/ActionMenu.vue` (menu 3 titik; pojok kanan atas pada kartu mode HP), `PosCashierDialog.vue` full-screen di HP dengan bar keranjang di bawah, dan `CheckInScanner.vue` dengan dialog Tagihan Reservasi saat scan pelanggan reservasi.
+- Konsistensi UI: gunakan `src/components/shared/ActionMenu.vue` (menu 3 titik; pojok kanan atas pada kartu mode HP), `PosCashierDialog.vue` full-screen di HP dengan bar keranjang di bawah, dan `CheckInScanner.vue` dengan dialog Tagihan Reservasi (termasuk opsi pakai paket aktif) serta redirect otomatis ke kasir (`/admin/transactions?open_pos=1`) untuk check-in tanpa paket dan tanpa reservasi.
 
 ---
 
