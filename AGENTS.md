@@ -1,18 +1,28 @@
 # AGENTS.md — Pedoman Frontend Kelaraga (`front.kelaraga`)
 
-Dokumen ini adalah pedoman **khusus frontend** untuk Kelaraga (*Kelola Arena Olahraga*). Berlaku untuk seluruh Agent AI dan developer saat mengerjakan `front.kelaraga`.
-
-> Pedoman umum project ada di [AGENTS.md](../AGENTS.md). Rule backend ada di [api.kelaraga/AGENTS.md](../api.kelaraga/AGENTS.md).
+Dokumen ini adalah pedoman **khusus frontend** untuk **Kelaraga** (*Kelola Arena Olahraga*). Berlaku untuk seluruh Agent AI dan developer saat mengerjakan `front.kelaraga`.
 
 ---
 
 ## 1. Technology Stack Frontend
 
-- **Quasar Framework + Vue 3 (Composition API)** dengan **JavaScript murni (`.js` & `.vue`)**.
+- **Quasar Framework + Vue 3 (Composition API)** dengan **JavaScript murni (`.js` & `.vue`)**, Node.js `>= 22.22.0` (atau v24 LTS).
   - **DILARANG** menggunakan TypeScript (`.ts` atau `<script lang="ts">`).
   - **DILARANG** menggunakan framework UI selain Quasar.
-- Pinia (state), Vue Router (routing), Axios (HTTP), Quasar PWA Mode.
-- Thermal Printer: ESC/POS 58mm & 80mm via Web Bluetooth API + fallback (Print Preview / Browser Print / Serial/USB adapter abstraction).
+- Pinia (state), Vue Router (hash mode), Axios (HTTP), Quasar PWA Mode (`quasar dev -m pwa` / `quasar build -m pwa`).
+- Environment: `.env.local` (`VITE_API_URL=/api` untuk dev proxy) dan `.env.production` (`QCLI_API_URL=...` dibaca otomatis saat `ctx.prod` di `quasar.config.js`).
+- Thermal Printer: ESC/POS 58mm & 80mm via Web Bluetooth API + fallback (Print Preview / Browser Print), mendukung logo profil usaha & footer multi-baris.
+- Konsistensi UI aksi tabel/kartu: gunakan komponen `src/components/shared/ActionMenu.vue` (menu 3 titik; pojok kanan atas pada kartu mode HP).
+
+---
+
+## 1.1 Dokumen Perencanaan Frontend (`docs/`)
+
+- `docs/PLAN-00-FOUNDATION.md` — Fondasi & struktur proyek
+- `docs/PLAN-04-QR-CHECKIN.md` — Alur Dual QR Check-in
+- `docs/PLAN-06-CUSTOMER-PWA.md` — Antarmuka Customer PWA
+- `docs/PLAN-07-PRINTER.md` — Integrasi Thermal Printer ESC/POS
+- `docs/PLAN-08-TESTING.md` — Checklist pengujian & Definition of Done
 
 ---
 
