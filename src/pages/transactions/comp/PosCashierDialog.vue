@@ -1,6 +1,9 @@
 <template>
-  <q-dialog :model-value="modelValue" @update:model-value="$emit('update:modelValue', $event)">
-    <q-card style="max-width: 920px; width: 96vw">
+  <q-dialog :model-value="modelValue" :maximized="isMobile" @update:model-value="$emit('update:modelValue', $event)">
+    <q-card
+      :class="isMobile ? 'column no-wrap full-height kr-pos-mobile-card' : ''"
+      :style="isMobile ? 'width: 100vw; max-width: 100vw; border-radius: 0' : 'max-width: 920px; width: 96vw'"
+    >
       <div class="kr-dialog-header">
         <div>
           <div class="text-h6 text-weight-bold">Kasir &amp; Keranjang</div>
@@ -11,11 +14,21 @@
         <q-btn flat round dense icon="close" v-close-popup />
       </div>
 
-      <q-form @submit.prevent="submit">
-        <div class="kr-dialog-body">
-          <div class="row q-col-gutter-md">
+      <q-form @submit.prevent="submit" :class="isMobile ? 'col column no-wrap overflow-hidden' : ''">
+        <div
+          class="kr-dialog-body"
+          :class="isMobile ? 'col column no-wrap overflow-hidden q-pa-md' : ''"
+        >
+          <div
+            class="row q-col-gutter-md"
+            :class="isMobile ? 'col column no-wrap overflow-hidden q-ma-none' : ''"
+          >
             <!-- Panel Kiri: Katalog Marketplace -->
-            <div class="col-12 col-md-7">
+            <div
+              class="col-12 col-md-7"
+              :class="isMobile ? 'col column no-wrap overflow-hidden q-pa-none' : ''"
+            >
+              <div :class="isMobile ? 'kr-pos-sticky-top' : ''">
               <div class="row q-col-gutter-sm q-mb-sm">
                 <div v-if="!businessStore.selectedBranchId" class="col-12 col-sm-6">
                   <q-select
@@ -82,7 +95,7 @@
                 <div class="text-body2">Item tidak ditemukan</div>
               </div>
 
-              <div v-else class="kr-pos-catalog row q-col-gutter-sm">
+              <div v-else class="row q-col-gutter-sm" :class="isMobile ? 'col overflow-auto kr-pos-catalog-mobile' : 'kr-pos-catalog'">
                 <div v-for="item in filteredCatalog" :key="`${item.item_type}-${item.id}`" class="col-12 col-sm-6">
                   <div class="kr-card-elevated q-pa-sm column justify-between full-height kr-pos-item">
                     <div>
@@ -115,11 +128,19 @@
                   </div>
                 </div>
               </div>
+              </div>
             </div>
 
             <!-- Panel Kanan: Keranjang & Pembayaran -->
-            <div class="col-12 col-md-5">
-              <div class="kr-card-elevated q-pa-md column justify-between full-height">
+            <div
+              v-show="!isMobile || mobileCartOpen"
+              :class="isMobile ? 'kr-pos-cart-backdrop' : 'col-12 col-md-5'"
+              @click.self="isMobile && (mobileCartOpen = false)"
+            >
+              <div
+                class="kr-card-elevated q-pa-md column justify-between"
+                :class="isMobile ? 'kr-pos-cart-sheet' : 'full-height'"
+              >
                 <div>
                   <div class="row items-center justify-between q-mb-sm">
                     <div class="row items-center q-gutter-xs">
@@ -127,15 +148,27 @@
                       <span class="text-subtitle1 text-weight-bold">Keranjang</span>
                       <q-badge v-if="totalQty > 0" color="primary" text-color="white">{{ totalQty }}</q-badge>
                     </div>
-                    <q-btn
-                      v-if="cart.length > 0"
-                      flat
-                      dense
-                      size="sm"
-                      color="negative"
-                      label="Kosongkan"
-                      @click="cart = []"
-                    />
+                    <div class="row items-center q-gutter-xs">
+                      <q-btn
+                        v-if="cart.length > 0"
+                        flat
+                        dense
+                        size="sm"
+                        color="negative"
+                        label="Kosongkan"
+                        @click="cart = []"
+                      />
+                      <q-btn
+                        v-if="isMobile"
+                        flat
+                        round
+                        dense
+                        icon="keyboard_arrow_down"
+                        color="grey-8"
+                        aria-label="Tutup keranjang"
+                        @click="mobileCartOpen = false"
+                      />
+                    </div>
                   </div>
 
                   <q-separator class="q-mb-sm" />
@@ -264,13 +297,62 @@
                       </span>
                     </div>
                   </div>
+                  <div v-if="isMobile" class="row q-gutter-sm q-pt-sm">
+                    <q-btn
+                      flat
+                      no-caps
+                      label="Tambah Item"
+                      class="col"
+                      @click="mobileCartOpen = false"
+                    />
+                    <q-btn
+                      type="submit"
+                      color="primary"
+                      text-color="white"
+                      icon="check_circle"
+                      label="Bayar & Simpan"
+                      class="col-7"
+                      :disable="cart.length === 0 || cashInsufficient"
+                      :loading="saving"
+                    />
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        <div class="kr-dialog-actions">
+        <!-- Bar Keranjang Tersembunyi di Bawah (Mobile) -->
+        <div
+          v-if="isMobile"
+          class="kr-pos-mobile-bar row items-center justify-between q-px-md q-py-sm"
+          @click="mobileCartOpen = true"
+        >
+          <div class="row items-center q-gutter-x-sm">
+            <q-avatar size="36px" color="secondary" text-color="dark" icon="shopping_cart" />
+            <div>
+              <div class="text-caption text-grey-4">
+                {{ totalQty > 0 ? `${totalQty} item di keranjang` : 'Keranjang kosong' }}
+              </div>
+              <div class="text-subtitle1 text-weight-bold text-white">
+                Rp {{ computedTotal.toLocaleString('id-ID') }}
+              </div>
+            </div>
+          </div>
+          <q-btn
+            unelevated
+            dense
+            no-caps
+            color="secondary"
+            text-color="dark"
+            icon-right="keyboard_arrow_up"
+            label="Keranjang"
+            class="q-px-md text-weight-bold"
+            @click.stop="mobileCartOpen = true"
+          />
+        </div>
+
+        <div v-if="!isMobile" class="kr-dialog-actions">
           <q-btn flat label="Batal" v-close-popup />
           <q-btn
             type="submit"
@@ -290,6 +372,7 @@
 <script setup>
 import { notify } from 'src/utils/notify'
 import { ref, reactive, computed, watch } from 'vue'
+import { useQuasar } from 'quasar'
 import { transactionService, customerService, serviceApi, packageService, productService } from 'src/services/api.service'
 import { useBusinessStore } from 'src/stores/business'
 import { label } from 'src/utils/labels'
@@ -297,7 +380,10 @@ import CurrencyInput from 'src/components/shared/CurrencyInput.vue'
 
 const props = defineProps({ modelValue: Boolean })
 const emit = defineEmits(['update:modelValue', 'saved'])
+const $q = useQuasar()
 const businessStore = useBusinessStore()
+const isMobile = computed(() => $q.screen.lt.md)
+const mobileCartOpen = ref(false)
 
 const saving = ref(false)
 const loadingCatalog = ref(false)
@@ -464,6 +550,7 @@ watch(
   () => props.modelValue,
   async (open) => {
     if (!open) return
+    mobileCartOpen.value = false
     cart.value = []
     searchQuery.value = ''
     activeType.value = 'service'
@@ -565,5 +652,57 @@ async function submit() {
 
 .kr-pos-item:hover {
   border-color: var(--q-primary);
+}
+
+.kr-pos-mobile-card {
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  width: 100vw !important;
+  max-width: 100vw !important;
+  border-radius: 0 !important;
+  border: none !important;
+  margin: 0 !important;
+}
+
+.kr-pos-sticky-top {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.kr-pos-catalog-mobile {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 12px;
+  align-content: flex-start;
+}
+
+.kr-pos-mobile-bar {
+  background: #181a17;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.kr-pos-cart-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgba(24, 26, 23, 0.5);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0;
+}
+
+.kr-pos-cart-sheet {
+  max-height: 88vh;
+  overflow-y: auto;
+  border-radius: 18px 18px 0 0;
+  box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.18);
 }
 </style>
