@@ -49,7 +49,9 @@ api.interceptors.response.use(
       ;['kr_token', 'kr_user', 'kr_business_id', 'kr_branch_id'].forEach((k) => localStorage.removeItem(k))
       if (hadSession) {
         notify.warning('Sesi Anda telah berakhir. Silakan login kembali.')
-        window.location.hash = '#/login'
+        if (window.location.pathname !== '/login') {
+          window.location.assign('/login')
+        }
         error.notified = true
         return Promise.reject(error)
       }

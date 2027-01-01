@@ -57,7 +57,7 @@ export default defineConfig((ctx) => {
       // https://v2.quasar.dev/quasar-cli-vite/page-routing-with-vue-router#filename-based-routing
       // filenameBasedRouting: true,
 
-      vueRouterMode: 'hash', // available values: 'hash', 'history'
+      vueRouterMode: 'history', // available values: 'hash', 'history'
       // vueRouterBase,
       define: prodEnv.QCLI_API_URL
         ? { 'import.meta.env.QCLI_API_URL': JSON.stringify(prodEnv.QCLI_API_URL) }
@@ -226,6 +226,11 @@ export default defineConfig((ctx) => {
     // https://v2.quasar.dev/quasar-cli-vite/developing-pwa/configuring-pwa
     pwa: {
       workboxMode: 'GenerateSW',
+      extendPWAGenerateSWOptions (cfg) {
+        cfg.skipWaiting = true
+        cfg.clientsClaim = true
+        cfg.cleanupOutdatedCaches = true
+      },
       extendPWAManifestJson (json) {
         json.id = '/front-kelaraga'
         json.name = 'Kelaraga - Kelola Arena Olahraga'
