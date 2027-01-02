@@ -83,7 +83,12 @@
       </q-tab-panel>
     </q-tab-panels>
 
-    <PosCashierDialog v-model="posOpen" @saved="onPosSaved" />
+    <PosCashierDialog
+      v-model="posOpen"
+      :initial-customer-id="initialCustomerId"
+      :initial-branch-id="initialBranchId"
+      @saved="onPosSaved"
+    />
     <ReceiptPreviewDialog v-model="receiptOpen" :transaction="receiptTrx" />
     <ExpenseDialog v-model="expenseOpen" @saved="loadAll" />
     <MobileRowDetailDialog
@@ -108,6 +113,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { transactionService, expenseService } from 'src/services/api.service'
 import { useBusinessStore } from 'src/stores/business'
 import { label } from 'src/utils/labels'
@@ -117,6 +123,8 @@ import ExpenseDialog from './comp/ExpenseDialog.vue'
 import MobileCardItem from 'src/components/shared/MobileCardItem.vue'
 import MobileRowDetailDialog from 'src/components/shared/MobileRowDetailDialog.vue'
 
+const route = useRoute()
+const router = useRouter()
 const businessStore = useBusinessStore()
 const canViewExpenses = computed(() => businessStore.hasPermission('expenses.view'))
 const canManageExpenses = computed(() => businessStore.hasPermission('expenses.manage'))
@@ -127,6 +135,8 @@ const transactions = ref([])
 const expenses = ref([])
 
 const posOpen = ref(false)
+const initialCustomerId = ref(null)
+const initialBranchId = ref(null)
 const receiptOpen = ref(false)
 const receiptTrx = ref(null)
 const expenseOpen = ref(false)
@@ -215,5 +225,13 @@ function printReceipt(trx) {
   receiptOpen.value = true
 }
 
-onMounted(loadAll)
+onMounted(async () => {
+  if (route.query.open_pos === '1') {
+    initialCustomerId.value = route.query.customer_id ? Number(route.query.customer_id) : null
+    initialBranchId.value = route.query.branch_id ? Number(route.query.branch_id) : null
+    posOpen.value = true
+    router.replace({ path: '/admin/transactions' })
+  }
+  await loadAll()
+})
 </script>
