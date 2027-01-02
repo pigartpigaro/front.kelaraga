@@ -322,6 +322,13 @@
                   <span v-if="trx.plan?.duration_days">({{ trx.plan.duration_days }} hari)</span>
                   · {{ formatRupiah(trx.pricing?.final_price ?? trx.amount) }}
                 </q-item-label>
+                <q-item-label caption class="kr-text-secondary q-mt-xs">
+                  <span>Tgl Invoice: {{ formatDate(trx.issued_at || trx.created_at) }}</span>
+                  <span class="q-mx-xs">·</span>
+                  <span :class="trx.paid_at ? 'text-positive text-weight-medium' : ''">
+                    Tgl Bayar: {{ trx.paid_at ? formatDate(trx.paid_at) : '-' }}
+                  </span>
+                </q-item-label>
               </q-item-section>
               <q-item-section side>
                 <div class="row items-center q-gutter-xs">
@@ -415,7 +422,7 @@
 
             <!-- Virtual Account -->
             <div
-              v-else-if="payDialog.invoice.payment?.payment_code"
+              v-else-if="activeVaNumber"
               class="q-pa-md rounded-borders text-center"
               style="background: var(--kr-field)"
             >
@@ -423,7 +430,7 @@
                 Virtual Account {{ (payDialog.invoice.payment?.bank || payDialog.invoice.payment?.payment_instruction?.bank || '').toUpperCase() }}
               </div>
               <div class="text-h6 text-weight-bolder q-my-xs" style="letter-spacing: 0.06em">
-                {{ payDialog.invoice.payment.payment_code }}
+                {{ activeVaNumber }}
               </div>
               <q-btn
                 outline
@@ -433,7 +440,7 @@
                 color="dark"
                 icon="content_copy"
                 label="Salin Nomor VA"
-                @click="copyText(payDialog.invoice.payment.payment_code)"
+                @click="copyText(activeVaNumber)"
               />
               <div v-if="payDialog.invoice.payment?.payment_instruction?.message" class="text-caption kr-text-secondary q-mt-sm">
                 {{ payDialog.invoice.payment.payment_instruction.message }}
@@ -453,9 +460,23 @@
               />
             </div>
 
+            <!-- Jika inisiasi checkout gagal dari gateway (misal checkout_status = failed / minimal VA tidak terpenuhi) -->
+            <div
+              v-if="payDialog.invoice.payment?.checkout_status === 'failed'"
+              class="q-pa-sm rounded-borders bg-red-1 text-red-10 text-caption"
+            >
+              <div class="text-weight-bold q-mb-xs">
+                Instruksi pembayaran gagal dibuat oleh gateway DANA.
+              </div>
+              <div>
+                Kode: <strong>{{ payDialog.invoice.payment?.failure_code || 'checkout_failed' }}</strong>.
+                Untuk Virtual Account, pastikan nominal memenuhi minimal transaksi bank (umumnya Rp 10.000) atau coba metode QRIS / DANA Wallet.
+              </div>
+            </div>
+
             <!-- Jika checkout belum siap / expired -->
             <div
-              v-if="['expired', 'failed', 'cancelled'].includes(payDialog.invoice.payment?.status)"
+              v-else-if="['expired', 'failed', 'cancelled'].includes(payDialog.invoice.payment?.status)"
               class="q-pa-sm rounded-borders bg-amber-1 text-amber-10 text-caption"
             >
               Sesi pembayaran sebelumnya sudah berakhir. Klik tombol di bawah untuk membuat kode bayar baru.
@@ -567,37 +588,26 @@ const formattedExpiresAt = computed(() => {
 const selectedPlan = computed(() => plans.value.find((p) => p.code === selectedPlanCode.value) || null)
 const selectedPlanDuration = computed(() => Number(selectedPlan.value?.duration_days || 30))
 
-const paymentMethodOptions = computed(() => {
-  const gateways = previewData.value?.available_gateways || []
-  const providers = gateways.map((g) => String(g.provider || '').toLowerCase())
-  const options = []
-
-  // Default gateway aktif Kelaraga di UDEV menggunakan DANA
-  if (providers.length === 0 || providers.includes('dana')) {
-    options.push(
-      { value: 'dana|qris', provider: 'dana', payment_method: 'qris', label: 'QRIS (DANA)', caption: 'Scan dengan DANA, GoPay, OVO, atau Mobile Banking', icon: 'qr_code_2' },
-      { value: 'dana|dana_wallet', provider: 'dana', payment_method: 'dana_wallet', label: 'DANA E-Wallet', caption: 'Bayar langsung lewat aplikasi/web DANA', icon: 'account_balance_wallet' },
-      { value: 'dana|va_bri', provider: 'dana', payment_method: 'va_bri', label: 'BRI Virtual Account (DANA)', caption: 'Transfer melalui Virtual Account BRI', icon: 'account_balance' },
-      { value: 'dana|va_cimb', provider: 'dana', payment_method: 'va_cimb', label: 'CIMB Niaga VA (DANA)', caption: 'Transfer melalui Virtual Account CIMB Niaga', icon: 'account_balance' },
-      { value: 'dana|va_btpn', provider: 'dana', payment_method: 'va_btpn', label: 'BTPN / Jenius VA (DANA)', caption: 'Transfer melalui Virtual Account BTPN', icon: 'account_balance' },
-      { value: 'dana|va_pani', provider: 'dana', payment_method: 'va_pani', label: 'Panin Bank VA (DANA)', caption: 'Transfer melalui Virtual Account Panin Bank', icon: 'account_balance' }
-    )
-  }
-
-  if (providers.includes('midtrans')) {
-    options.push(
-      { value: 'midtrans|qris', provider: 'midtrans', payment_method: 'qris', label: 'QRIS (Midtrans)', caption: 'Scan QRIS Nasional dari semua e-wallet & bank', icon: 'qr_code_2' },
-      { value: 'midtrans|va_bca', provider: 'midtrans', payment_method: 'va_bca', label: 'BCA Virtual Account', caption: 'Transfer melalui m-BCA / KlikBCA / ATM BCA', icon: 'account_balance' },
-      { value: 'midtrans|va_bni', provider: 'midtrans', payment_method: 'va_bni', label: 'BNI Virtual Account', caption: 'Transfer melalui BNI Mobile / ATM BNI', icon: 'account_balance' },
-      { value: 'midtrans|va_bri', provider: 'midtrans', payment_method: 'va_bri', label: 'BRI Virtual Account', caption: 'Transfer melalui BRImo / ATM BRI', icon: 'account_balance' },
-      { value: 'midtrans|va_mandiri', provider: 'midtrans', payment_method: 'va_mandiri', label: 'Mandiri Bill Payment', caption: 'Bayar melalui Livin by Mandiri', icon: 'account_balance' },
-      { value: 'midtrans|va_permata', provider: 'midtrans', payment_method: 'va_permata', label: 'Permata Virtual Account', caption: 'Transfer melalui PermataMobile X', icon: 'account_balance' },
-      { value: 'midtrans|gopay', provider: 'midtrans', payment_method: 'gopay', label: 'GoPay', caption: 'Bayar langsung lewat aplikasi Gojek / GoPay', icon: 'account_balance_wallet' }
-    )
-  }
-
-  return options
+const activeVaNumber = computed(() => {
+  const payment = payDialog.invoice?.payment
+  if (!payment) return ''
+  return (
+    payment.payment_code ||
+    payment.payment_instruction?.payment_code ||
+    payment.payment_instruction?.va_number ||
+    payment.payment_instruction?.virtual_account_no ||
+    ''
+  )
 })
+
+const paymentMethodOptions = computed(() => [
+  { value: 'dana|qris', provider: 'dana', payment_method: 'qris', label: 'QRIS (DANA)', caption: 'Scan dengan DANA, GoPay, OVO, atau Mobile Banking', icon: 'qr_code_2' },
+  { value: 'dana|dana_wallet', provider: 'dana', payment_method: 'dana_wallet', label: 'DANA Wallet', caption: 'Bayar langsung lewat aplikasi/web DANA', icon: 'account_balance_wallet' },
+  { value: 'dana|va_bri', provider: 'dana', payment_method: 'va_bri', label: 'BRI Virtual Account (DANA)', caption: 'Transfer melalui Virtual Account BRI', icon: 'account_balance' },
+  { value: 'dana|va_cimb', provider: 'dana', payment_method: 'va_cimb', label: 'CIMB Niaga VA (DANA)', caption: 'Transfer melalui Virtual Account CIMB Niaga', icon: 'account_balance' },
+  { value: 'dana|va_btpn', provider: 'dana', payment_method: 'va_btpn', label: 'BTPN / Jenius VA (DANA)', caption: 'Transfer melalui Virtual Account BTPN', icon: 'account_balance' },
+  { value: 'dana|va_pani', provider: 'dana', payment_method: 'va_pani', label: 'Panin Bank VA (DANA)', caption: 'Transfer melalui Virtual Account Panin Bank', icon: 'account_balance' }
+])
 
 const statusVisual = computed(() => {
   if (!businessStore.isCurrentBusinessAccessible) {
